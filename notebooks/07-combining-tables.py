@@ -211,6 +211,80 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask, towns_database):
+    ask(towns_database, """
+        SELECT t.name, t.county, t.population, c.population AS county_population
+        FROM towns AS t
+        JOIN counties AS c ON t.county = c.name
+        ORDER BY t.population DESC
+    """)
+    return
+
+
+@app.cell
+def _(ask, towns_database):
+    ask(towns_database, """
+        SELECT COUNT(*) AS total_rows
+        FROM towns AS t
+        JOIN counties AS c ON t.county = c.name
+    """)
+    return
+
+
+@app.cell
+def _():
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The query returns 351 rows, which is the same as the number of rows in the towns table. This is because each town belongs to exactly one county. The JOIN adds information about the corresponding county without changing the total number of towns in the table.
+
+    Nantucket's population share is exactly 100% because Nantucket is the only town within Nantucket County. Therefore, the population of the town is equal to the total population of the county.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+ 
+    """)
+    return
+
+
+@app.cell
+def _(ask, towns_database):
+    ask(towns_database, """
+        SELECT t.name, t.county, t.population, c.population AS county_population,
+               round(100.0 * t.population / c.population, 1) AS population_share
+        FROM towns AS t
+        JOIN counties AS c ON t.county = c.name
+        ORDER BY population_share DESC
+        LIMIT 5
+    """)
+    return
+
+
+@app.cell
+def _(ask, towns_database):
+    ask(towns_database, """
+        SELECT t.county, t.name, t.population, c.population AS county_population,
+               round(100.0 * t.population / c.population, 1) AS population_share
+        FROM towns AS t
+        JOIN counties AS c ON t.county = c.name
+        WHERE t.population = (
+            SELECT MAX(t2.population)
+            FROM towns AS t2
+            WHERE t2.county = t.county
+        )
+        ORDER BY population_share DESC
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
