@@ -100,7 +100,7 @@ def _(mo, pl, requests):
         town_rows = pl.DataFrame(_records).select(town_columns)
 
     county_rows.shape, town_rows.shape
-    return
+    return (town_rows,)
 
 
 @app.cell(hide_code=True)
@@ -406,6 +406,140 @@ def _(mo):
     3. For each county, the total population of its towns, and the share of those people living in towns with a bill over $10,000. Use `sum()` and a `CASE WHEN` inside it, or two queries. *Check yourself: the totals add up to 7,136,171.*
 
     **Going further.** Answer one question of your own about the towns with `GROUP BY`, and check it in polars on `town_rows`. Or download the TV show database from [Downloads](https://oim6301.github.io/downloads/), keep it out of your repository, and answer the two TV show questions from the topic slides.
+    """)
+    return
+
+
+@app.cell
+def _(ask):
+    town_counts = ask("""
+        SELECT county, count(*) AS towns
+        FROM towns
+        GROUP BY county
+        ORDER BY county
+    """)
+    town_counts
+    return (town_counts,)
+
+
+@app.cell
+def _(ask):
+    county_counts = ask("""
+        SELECT name, towns
+        FROM counties
+        ORDER BY name
+    """)
+    county_counts
+    return (county_counts,)
+
+
+@app.cell
+def _(county_counts, town_counts):
+    town_counts.rows() == county_counts.rows()
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **D1.** The two tables are sorted by county name, and the comparison returns `True`, so all 14 counts agree with the `towns` column of `counties`. Worcester has 60 towns, Middlesex 54 and Essex 34.
+    """)
+    return
+
+
+@app.cell
+def _(ask):
+    ask("""
+        SELECT sum(towns) AS total
+        FROM (
+            SELECT county, count(*) AS towns
+            FROM towns
+            GROUP BY county
+        )
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **D2.** The sum is 351, the same as the number of rows in `towns`. Every town belongs to exactly one county, so `GROUP BY county` puts each row in one group and only one. Each row is counted once, and adding the groups back together gives every row of the table.
+    """)
+    return
+
+
+@app.cell
+def _(ask):
+    county_population = ask("""
+        SELECT county,
+               sum(population) AS total_population,
+               round(100.0 * sum(CASE WHEN average_single_family_bill_dollars > 10000
+                                      THEN population ELSE 0 END) / sum(population), 1) AS share_percent
+        FROM towns
+        GROUP BY county
+        ORDER BY total_population DESC
+    """)
+    county_population
+    return (county_population,)
+
+
+@app.cell
+def _(county_population):
+    county_population["total_population"].sum()
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **D3.** The county totals add up to 7,136,171. Middlesex has the largest share, with 39.0% of its people living in towns with a bill over $10,000, and six counties have no such town, so their share is 0.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Going further.** How many towns in each county have more than 50,000 people?
+    """)
+    return
+
+
+@app.cell
+def _(ask):
+    big_towns_sql = ask("""
+        SELECT county, count(*) AS towns
+        FROM towns
+        WHERE population > 50000
+        GROUP BY county
+        ORDER BY county
+    """)
+    big_towns_sql
+    return (big_towns_sql,)
+
+
+@app.cell
+def _(pl, town_rows):
+    big_towns_polars = (
+        town_rows.filter(pl.col("population") > 50000)
+        .group_by("county")
+        .agg(pl.len().alias("towns"))
+        .sort("county")
+    )
+    big_towns_polars
+    return (big_towns_polars,)
+
+
+@app.cell
+def _(big_towns_polars, big_towns_sql):
+    big_towns_sql.rows() == big_towns_polars.rows()
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The two results match: both give the same 8 counties with the same counts, and Middlesex has the most, with 9 towns.
     """)
     return
 

@@ -272,6 +272,71 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT t.TerritoryID, t.TerritoryDescription
+        FROM territories AS t
+        LEFT JOIN employee_territories AS et ON et.TerritoryID = t.TerritoryID
+        WHERE et.EmployeeID IS NULL
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Going further.** The number of territories each employee covers:
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    employee_counts = ask(northwind_database, """
+        SELECT e.FirstName, e.LastName, count(*) AS territories
+        FROM employees AS e
+        JOIN employee_territories AS et ON et.EmployeeID = e.EmployeeID
+        GROUP BY e.FirstName, e.LastName
+        ORDER BY territories DESC
+    """)
+    employee_counts
+    return (employee_counts,)
+
+
+@app.cell
+def _(employee_counts):
+    employee_counts["territories"].sum()
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, "SELECT count(*) AS employee_territories FROM employee_territories")
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The counts add up to 49, the same as the number of rows in `employee_territories`. The same four territories with `NOT EXISTS`:
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT t.TerritoryID, t.TerritoryDescription
+        FROM territories AS t
+        WHERE NOT EXISTS (
+            SELECT * FROM employee_territories AS et
+            WHERE et.TerritoryID = t.TerritoryID
+        )
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -373,6 +438,57 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask, northwind_database):
+    freight_by_country = ask(northwind_database, """
+        SELECT ShipCountry, sum(Freight) AS freight
+        FROM orders
+        GROUP BY ShipCountry
+        ORDER BY freight DESC
+    """)
+    freight_by_country
+    return (freight_by_country,)
+
+
+@app.cell
+def _(freight_by_country):
+    freight_by_country["freight"].sum()
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    `Freight` is a column of `orders`, so the query uses `orders` alone and each order's freight is counted once. The USA is first with 573,251.00, and the 21 countries add up to 4,047,470.50, the total in `orders`.
+
+    **Going further.** One row per order, with its freight and its number of lines:
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT o.OrderID, o.Freight, l.lines
+        FROM orders AS o
+        JOIN (
+            SELECT OrderID, count(*) AS lines
+            FROM order_details
+            GROUP BY OrderID
+        ) AS l ON l.OrderID = o.OrderID
+        ORDER BY o.OrderID
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The result has 16,282 rows, one for each order, because the lines are counted before the join and each `OrderID` appears only once in the counts.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -389,6 +505,103 @@ def _(mo):
     *Check yourself: Beverages first, with about 13,375,939, and all eight, added before rounding, give 63,856,337.63.*
 
     **Going further.** Compute revenue by category for each year, and find the category that grew the most.
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    usa_revenue = ask(northwind_database, """
+        SELECT c.CategoryName,
+               sum(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS revenue
+        FROM order_details AS d
+        JOIN products AS p ON p.ProductID = d.ProductID
+        JOIN categories AS c ON c.CategoryID = p.CategoryID
+        JOIN orders AS o ON o.OrderID = d.OrderID
+        WHERE o.ShipCountry = 'USA'
+        GROUP BY c.CategoryName
+        ORDER BY revenue DESC
+    """)
+    usa_revenue
+    return (usa_revenue,)
+
+
+@app.cell
+def _(usa_revenue):
+    round(usa_revenue["revenue"].sum(), 2)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT round(sum(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS usa_revenue
+        FROM order_details AS d
+        JOIN orders AS o ON o.OrderID = d.OrderID
+        WHERE o.ShipCountry = 'USA'
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Beverages is first, with about 13,375,939. The eight categories add up to 63,856,337.63, the same as the USA's revenue computed from `orders` and `order_details` alone, so the joins to `products` and `categories` did not lose or repeat any line.
+
+    **Going further.** Revenue by category for each year:
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT c.CategoryName, year(o.OrderDate) AS year,
+               round(sum(d.UnitPrice * d.Quantity * (1 - d.Discount))) AS revenue
+        FROM order_details AS d
+        JOIN products AS p ON p.ProductID = d.ProductID
+        JOIN categories AS c ON c.CategoryID = p.CategoryID
+        JOIN orders AS o ON o.OrderID = d.OrderID
+        GROUP BY c.CategoryName, year(o.OrderDate)
+        ORDER BY c.CategoryName, year
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The orders start in July 2012 and end in October 2023, so those two years are not complete. To find the category that grew the most, the next query compares 2013 with 2022, the first and the last full year.
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT CategoryName, revenue_2013, revenue_2022,
+               revenue_2022 - revenue_2013 AS growth
+        FROM (
+            SELECT c.CategoryName,
+                   round(sum(CASE WHEN year(o.OrderDate) = 2013
+                                  THEN d.UnitPrice * d.Quantity * (1 - d.Discount) ELSE 0 END)) AS revenue_2013,
+                   round(sum(CASE WHEN year(o.OrderDate) = 2022
+                                  THEN d.UnitPrice * d.Quantity * (1 - d.Discount) ELSE 0 END)) AS revenue_2022
+            FROM order_details AS d
+            JOIN products AS p ON p.ProductID = d.ProductID
+            JOIN categories AS c ON c.CategoryID = p.CategoryID
+            JOIN orders AS o ON o.OrderID = d.OrderID
+            GROUP BY c.CategoryName
+        )
+        ORDER BY growth DESC
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Beverages grew the most, from about 7,770,361 in 2013 to 8,253,251 in 2022, an increase of about 482,890.
     """)
     return
 
@@ -461,7 +674,7 @@ def _(mo, os, pl):
             return pl.DataFrame(_cursor.fetchall(), schema=_columns, orient="row")
 
     ask_server("SELECT TOP 5 SalesOrderID, OrderDate, Freight FROM Sales.SalesOrderHeader ORDER BY SalesOrderID")
-    return
+    return (ask_server,)
 
 
 @app.cell(hide_code=True)
@@ -484,6 +697,115 @@ def _(mo):
     3. Find the customers in `Sales.Customer` who never placed an order, and the products in `Production.Product` that never sold. *Check yourself: 701 customers and 238 products.*
 
     **Going further.** Answer one question of your own about AdventureWorks that needs three tables, and check it against a total you can get from one of them.
+    """)
+    return
+
+
+@app.cell
+def _(ask_server):
+    ask_server("""
+        SELECT
+            (SELECT count(*) FROM Sales.SalesOrderHeader) AS orders,
+            (SELECT count(*) FROM Sales.SalesOrderDetail) AS order_lines,
+            (SELECT count(*)
+             FROM Sales.SalesOrderHeader AS h
+             JOIN Sales.SalesOrderDetail AS d ON d.SalesOrderID = h.SalesOrderID) AS joined
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **E1.** There are 31,465 orders and 121,317 order lines, and the join also has 121,317 rows. Each line in `Sales.SalesOrderDetail` belongs to exactly one order, and a `SalesOrderID` appears only once in `Sales.SalesOrderHeader`, so every line finds one match. The join therefore has one row for each line, the same as in Northwind.
+    """)
+    return
+
+
+@app.cell
+def _(ask_server):
+    ask_server("""
+        SELECT
+            (SELECT sum(Freight) FROM Sales.SalesOrderHeader) AS freight,
+            (SELECT sum(h.Freight)
+             FROM Sales.SalesOrderHeader AS h
+             JOIN Sales.SalesOrderDetail AS d ON d.SalesOrderID = h.SalesOrderID) AS freight_after_the_join
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **E2.** The total freight is 3,183,430.25 in `Sales.SalesOrderHeader` and 78,690,398.20 after the join. The second total is too big because each order's freight is repeated once for each of its lines.
+    """)
+    return
+
+
+@app.cell
+def _(ask_server):
+    ask_server("""
+        SELECT c.CustomerID, c.AccountNumber
+        FROM Sales.Customer AS c
+        LEFT JOIN Sales.SalesOrderHeader AS h ON h.CustomerID = c.CustomerID
+        WHERE h.SalesOrderID IS NULL
+        ORDER BY c.CustomerID
+    """)
+    return
+
+
+@app.cell
+def _(ask_server):
+    ask_server("""
+        SELECT p.ProductID, p.Name
+        FROM Production.Product AS p
+        LEFT JOIN Sales.SalesOrderDetail AS d ON d.ProductID = p.ProductID
+        WHERE d.SalesOrderID IS NULL
+        ORDER BY p.ProductID
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **E3.** The first result has 701 rows, the customers who never placed an order, and the second has 238 rows, the products that never sold.
+
+    **Going further.** What is the total revenue of each sales territory? This needs `Sales.SalesOrderDetail` for the revenue, `Sales.SalesOrderHeader` for the order's territory and `Sales.SalesTerritory` for its name.
+    """)
+    return
+
+
+@app.cell
+def _(ask_server):
+    territory_revenue = ask_server("""
+        SELECT t.Name AS territory, sum(d.LineTotal) AS revenue
+        FROM Sales.SalesOrderDetail AS d
+        JOIN Sales.SalesOrderHeader AS h ON h.SalesOrderID = d.SalesOrderID
+        JOIN Sales.SalesTerritory AS t ON t.TerritoryID = h.TerritoryID
+        GROUP BY t.Name
+        ORDER BY revenue DESC
+    """)
+    territory_revenue
+    return (territory_revenue,)
+
+
+@app.cell
+def _(territory_revenue):
+    territory_revenue["revenue"].sum()
+    return
+
+
+@app.cell
+def _(ask_server):
+    ask_server("SELECT sum(LineTotal) AS revenue FROM Sales.SalesOrderDetail")
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Southwest is first, with about 24,184,610. The ten territories add up to 109,846,381.40, the same as the total of `LineTotal` in `Sales.SalesOrderDetail` alone, so the two joins kept every line once.
     """)
     return
 
