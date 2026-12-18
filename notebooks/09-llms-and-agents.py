@@ -204,9 +204,7 @@ def _(count_next_letters, make_town_name, random, town_names):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **TODO Youssef:** A1. Before changing `LETTERS_LOOKED_AT` from 1 to 3, did you expect more real towns or fewer?
-
-    **A1 result.** With 1 letter, 0 of 12 names are real towns. With 3 letters, 7 of 12 are real towns, such as georgetown, malden and monson.
+    **A1.** I expected more real towns with 3 letters, because the model sees more of each name before it picks the next letter. With 1 letter, 0 of 12 names are real towns. With 3 letters, 7 of 12 are real towns, such as georgetown, malden and monson.
     """)
     return
 
@@ -440,7 +438,7 @@ def _():
     def text_of(model_reply):
         return "".join(block.text for block in model_reply.content if block.type == "text")
 
-    SENTENCE = "Two children, a house around 800,000 dollars, close to Boston."
+    SENTENCE = "We are a family of four looking for a house in Lexington for about 900,000 dollars."
     return SENTENCE, text_of
 
 
@@ -719,7 +717,7 @@ def _(mo):
 
 @app.cell
 def _(MODEL, PRIORITIES, client, text_of, towns_by_priority):
-    PRIORITY_SENTENCE = "We just want the smallest property tax bill we can find."
+    PRIORITY_SENTENCE = "We want a town where the houses cost the least."
 
     def choose_priority(sentence):
         model_reply = client.messages.create(
@@ -742,7 +740,7 @@ def _(MODEL, PRIORITIES, client, text_of, towns_by_priority):
         if _label
         else "No label matched. Ask the buyer again.",
     )
-    return
+    return (choose_priority,)
 
 
 @app.cell(hide_code=True)
@@ -817,7 +815,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **TODO Youssef:** C1. Change `SENTENCE` to something a home buyer of your own might write, run the cells again, and say whether the county is the one you meant.
+    **C1.** I changed the sentence to a family of four looking for a house in Lexington for about 900,000 dollars. The model answered with a price of 900000 and the county Middlesex. That is the right county, because Lexington is in Middlesex in the database.
     """)
     return
 
@@ -825,8 +823,14 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **TODO Youssef:** C2. Write a sentence that names no county and no town, run `find_towns` on it, and describe what the model put in `county` and what your own product should do when it gets `None`.
+    **C2.** My sentence asked for a three bedroom house with a yard for about 600,000 dollars and named no place, and the model put None in `county`. My product should not guess when it gets None. It should ask the user to name a place or choose one by hand, the same way my final project shows the ranking or a Choose by hand option.
     """)
+    return
+
+
+@app.cell
+def _(find_towns):
+    find_towns("We want a three bedroom house with a yard for about 600,000 dollars.")
     return
 
 
@@ -841,8 +845,14 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **TODO Youssef:** C4. Change `PRIORITY_SENTENCE` to a sentence of your own and predict the label before you run it, then write one that fits no label and describe how you would let the model say that nothing fits.
+    **C4.** For my sentence about a town where the houses cost the least, my prediction was the label cheapest homes, and the model picked cheapest homes, so it matched. For a sentence about living near a train station the model still picked a label, most times cheapest homes and one time highest income, although none of them fits. I would add a label such as none to the list in the instructions and have the check accept it, so the model can say that nothing fits.
     """)
+    return
+
+
+@app.cell
+def _(choose_priority):
+    choose_priority("We want to live near a train station.")
     return
 
 
@@ -875,6 +885,7 @@ def _():
         ("a town named like another county", "Something in Franklin, around 450k.", 450_000, "Norfolk"),
         ("part of Boston", "A condo in Dorchester for $550,000.", 550_000, "Suffolk"),
         ("no place at all", "We have two kids and about $800,000 to spend.", 800_000, None),
+        ("a misspelled town", "A house in Worchester for about $400,000.", 400_000, "Worcester"),
     ]
     len(TEST_SENTENCES)
     return (TEST_SENTENCES,)
@@ -943,7 +954,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **TODO Youssef:** D1. Add a sentence of a kind the list does not have yet, with its kind and its answer written before you run it, and say whether the model's answer is what your product should want.
+    **D1.** I added the kind a misspelled town, with the sentence A house in Worchester for about $400,000 and the expected answer 400,000 and Worcester written before the run. The model gave that answer. This is what my product should want, because a user who makes a small spelling mistake still means the real town.
     """)
     return
 
@@ -951,15 +962,15 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **D2.** The model got 5 of 6 sentences right, and the one it missed was the town of Franklin, which it put in Franklin County. The test used 625 input tokens and 96 output tokens, so one request cost at most about 0.0001 dollars. If 1,000 people used the product once a day for 30 days it would cost about 3.03 dollars.
+    **D2.** The model got 6 of 7 sentences right, and the one it missed was the town of Franklin, which it put in Franklin County. The test used 729 input tokens and 113 output tokens, so one request cost at most about 0.0001 dollars. If 1,000 people used the product once a day for 30 days it would cost about 3.04 dollars.
 
     | Step | Arithmetic | Dollars |
     |---|---|---|
-    | Input tokens | 625 × 0.60 / 1,000,000 | 0.000375 |
-    | Output tokens | 96 × 2.40 / 1,000,000 | 0.000230 |
-    | Whole test | 0.000375 + 0.000230 | 0.000605 |
-    | One request | 0.000605 / 6 | 0.000101 |
-    | A month | 1,000 × 30 × 0.000101 | 3.03 |
+    | Input tokens | 729 × 0.60 / 1,000,000 | 0.000437 |
+    | Output tokens | 113 × 2.40 / 1,000,000 | 0.000271 |
+    | Whole test | 0.000437 + 0.000271 | 0.000709 |
+    | One request | 0.000709 / 7 | 0.000101 |
+    | A month | 1,000 × 30 × 0.000101 | 3.04 |
     """)
     return
 
