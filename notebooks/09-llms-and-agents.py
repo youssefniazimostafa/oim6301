@@ -330,6 +330,30 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    **B1.** It printed `num docs: 351` first, so it trained on the town names. The loss was 3.1188 at step 1 and it moved up and down after that, for example 2.5905 at step 100, 1.9782 at step 300 and 2.9837 at step 1000. The made up names included bongham, neston, bratham and wentham.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **B2.** Many of its names end in ham or ton, such as bongham, angham, bratham, wentham and neston. Nobody told the model that Massachusetts towns often end this way. It learned the endings from the 351 names.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **B3.** With the temperature at 1.0 the names became stranger and less like towns, such as noudrhanf, easthbrkfilesher and nyunorwl, and only a few still looked real, such as deatham. With 200 steps as well, the loss ended at 2.6507 and the names lost most of the town endings, such as nlndter, furbifld and aokgugeln. The model had less training, so it learned fewer of the patterns.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     > **Advanced**
     >
     > microgpt prints `num params: 4192` when it starts. Each token is one of 27: the 24 letters in the town names, the space, the hyphen and the marker for the start and end of a name. The model keeps 16 numbers for each token, and the parameters are its tables of numbers added together:
