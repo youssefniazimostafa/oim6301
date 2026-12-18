@@ -189,7 +189,7 @@ def _(mo):
 @app.cell
 def _(count_next_letters, make_town_name, random, town_names):
     LETTERS_LOOKED_AT = 1
-    TEMPERATURE = 1.0
+    TEMPERATURE = 2.0
 
     _generator = random.Random(7)
     _counts = count_next_letters(town_names, LETTERS_LOOKED_AT)
@@ -198,6 +198,32 @@ def _(count_next_letters, make_town_name, random, town_names):
     ]
     real_towns_made = sum(made in town_names for made in made_names)
     made_names, f"{real_towns_made} of 12 are real towns"
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **TODO Youssef:** A1. Before changing `LETTERS_LOOKED_AT` from 1 to 3, did you expect more real towns or fewer?
+
+    **A1 result.** With 1 letter, 0 of 12 names are real towns. With 3 letters, 7 of 12 are real towns, such as georgetown, malden and monson.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **A2.** At a temperature of 0.3 the names are short and use the most common letters, such as wan, bon and burton. At 2.0 the names get much longer and look like random letters, such as gashfinachestin and nblepexfonen. None of the 12 names is a real town at either setting.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **A3.** With 3 letters the model made the name whatham, which sounds real because it ends like Waltham and Chatham. A person would need to know the list of the 351 Massachusetts towns, or look the name up, to tell that it is not one of them.
+    """)
     return
 
 
