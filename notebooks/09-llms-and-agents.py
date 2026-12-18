@@ -59,7 +59,7 @@ def _(mo):
 
     For a written answer, add a cell under the question, open the cell's **⋯** menu and choose **Convert to Markdown**.
 
-    The ✏️ exercises are for practice. They are not part of a checkpoint. The **Going further** at the end of an exercise is optional; try it once the rest is done.
+    The **Going further** at the end of an exercise is optional; try it once the rest is done.
     """)
     return
 
@@ -502,6 +502,8 @@ def _(county_names):
             problems.append(f"the price is not a number: {asked_price!r}")
         elif not 50_000 <= asked_price <= 20_000_000:
             problems.append(f"the price is outside 50,000 to 20,000,000: {asked_price}")
+        if "county" not in values:
+            problems.append("the reply has no county key")
         asked_county = values.get("county")
         if asked_county is not None and asked_county not in county_names:
             problems.append(f"not a county in the database: {asked_county!r}")
@@ -696,7 +698,7 @@ def _(MODEL, PRIORITIES, client, text_of, towns_by_priority):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **A third kind: explaining a result.** Here the query computes the numbers, and the model only puts them into words. `facts_about` writes down what our code found for one county, and `numbers_not_given` is the check: it lists every number in a reply that the facts do not contain. A number it lists is not always wrong, but our code did not compute it, so read it before you show it to anyone.
+    **A third kind: explaining a result.** Here the query computes the numbers, and the model only puts them into words. `facts_about` writes down what our code found for one county, and `numbers_not_given` is the check: it lists every number in a reply that the facts do not contain. A number it lists is not always wrong, but our code did not compute it, so read it before you show it to anyone. A number written in words, such as *twenty-eight*, is not checked.
     """)
     return
 
@@ -714,8 +716,9 @@ def _(re, towns_by_priority):
         )
 
     def numbers_not_given(text, facts):
-        numbers = [number.rstrip(",") for number in re.findall(r"\d[\d,]*", text)]
-        return [number for number in numbers if number not in facts]
+        given = [number.replace(",", "") for number in re.findall(r"\d[\d,]*(?:\.\d+)?", facts)]
+        numbers = re.findall(r"\d[\d,]*(?:\.\d+)?", text)
+        return [number.rstrip(",") for number in numbers if number.replace(",", "") not in given]
 
     norfolk_facts = facts_about(towns_by_priority("lowest tax", "Norfolk", 800_000), "Norfolk", 800_000)
     norfolk_facts
@@ -752,7 +755,7 @@ def _(mo):
 
     1. Change `SENTENCE` to something a home buyer of your own might write, and run the cells again. Is the county the one you meant?
     2. Write a sentence that names no county and no town, and run `find_towns` on it. In a markdown cell, describe what the model put in `county`, and what your own product should do when it gets `None`.
-    3. In `INSTRUCTIONS`, change one word, such as *county* to *town*, and run `ask_for_values` again. In a markdown cell, describe what changed and whether `check_values` caught it.
+    3. In `INSTRUCTIONS`, change one word, such as *county* to *town*, and run `ask_for_values` again. In a markdown cell, describe what changed and whether `check_values` caught it. Then change the word back, because the test in exercise D checks the key `county`.
     4. Change `PRIORITY_SENTENCE` to a sentence of your own, and predict the label before you run it. Then write one that fits no label, such as one about trains, and look at what the model does. In a markdown cell, describe how you would let it say that nothing fits.
     5. In `explain_result`, delete *and compute no new ones*, and run it again. Does `numbers_not_given` list anything now?
 
@@ -801,6 +804,7 @@ def _(TEST_SENTENCES, ask_for_values, pl):
             "expected": f"{_expected_price:,} {_expected_county}",
             "the model": f"{_values.get('price')} {_values.get('county')}",
             "right": _values.get("price") == _expected_price
+            and "county" in _values
             and _values.get("county") == _expected_county,
         })
     test_results = pl.DataFrame(_rows)
@@ -851,7 +855,7 @@ def _(mo):
     mo.md(r"""
     # 5. A Tool and a Loop
 
-    The instructions carry the list of counties on every request. If the list changes, someone has to change the instructions, and the list costs tokens every time. Instead, we can give the model a **tool**: a function in our code, with a name and a description the model reads. The model cannot run anything. When it wants the tool, its reply asks for it, our code runs the function, and we send the result back in the next request. The model then answers, or asks for another tool.
+    The instructions carry the whole list of counties on every request, whether the buyer's sentence needs it or not, and the list costs tokens every time. Instead, we can give the model a **tool**: a function in our code, with a name and a description the model reads. The model cannot run anything. When it wants the tool, its reply asks for it, our code runs the function, and we send the result back in the next request. The model then answers, or asks for another tool.
 
     That loop is what an **agent** is: a model, the tools it may ask for, and code that runs them and sends back the results until the model is done. The agent in your editor runs the same loop, with tools that read files, edit them and run commands.
 
@@ -875,7 +879,8 @@ def _(county_names):
     def run_tool(block):
         if block.name == "list_counties":
             return ", ".join(county_names)
-        return f"There is no tool named {block.name}."
+        else:
+            return f"There is no tool named {block.name}."
 
     return counties_tool, run_tool
 
@@ -883,7 +888,7 @@ def _(county_names):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    The loop runs at most five turns. Each turn sends the whole conversation, which is how the model knows what happened in the turns before. When the reply's `stop_reason` is `tool_use`, the code runs the tool and adds both the request and the result to the conversation; any other `stop_reason` means the model is done. The table shows each turn.
+    The loop runs at most five turns. Each turn sends the whole conversation, which is how the model knows what happened in the turns before. When the reply's `stop_reason` is `tool_use`, the code runs the tool and adds both the request and the result to the conversation. Any other `stop_reason` ends the loop: `end_turn` means the model is done, and `max_tokens` means the reply was cut off at `max_tokens`, so its answer may be incomplete. The table shows each turn.
 
     **Tokens read** adds two numbers from `usage`. When a request starts the same way as one sent a moment earlier, the company running the model can read that start from a **cache**, which is cheaper, and counts it in `cache_read_input_tokens` instead of `input_tokens`. The model reads both, so the cell adds them.
     """)
@@ -934,7 +939,7 @@ def _(mo):
     mo.md(r"""
     ## ✏️ E · Change the Description
 
-    1. 🙋 Change `TOOL_DESCRIPTION` to `"Returns a list of words."` Before you run the loop again, predict whether the model will still call the tool.
+    1. 🙋 Change `TOOL_DESCRIPTION` to `"Returns a list of words."` The tool's name stays `list_counties`. Before you run the loop again, predict whether the model will still call the tool.
     2. In a markdown cell, describe what the model did, and what that tells you about how an agent in your editor chooses its tools.
 
     **Going further.** Add a second tool, `towns_in`, that takes a county and returns its towns, so that a sentence naming only a town can be answered from the database.
