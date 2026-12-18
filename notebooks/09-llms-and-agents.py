@@ -784,7 +784,7 @@ def _(MODEL, client, norfolk_facts, numbers_not_given, text_of):
             thinking={"type": "disabled"},
             system=(
                 "Explain these facts to a home buyer in two sentences. "
-                "Use only the numbers given, and compute no new ones."
+                "Use only the numbers given."
             ),
             messages=[{"role": "user", "content": facts}],
         )
@@ -810,6 +810,46 @@ def _(mo):
     5. In `explain_result`, delete *and compute no new ones*, and run it again. Does `numbers_not_given` list anything now?
 
     **Going further.** Ask your agent to add a third value, the number of bedrooms, to the JSON and to `check_values`.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **TODO Youssef:** C1. Change `SENTENCE` to something a home buyer of your own might write, run the cells again, and say whether the county is the one you meant.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **TODO Youssef:** C2. Write a sentence that names no county and no town, run `find_towns` on it, and describe what the model put in `county` and what your own product should do when it gets `None`.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **C3.** I changed the key word county to town in `INSTRUCTIONS`. The reply then had a key named town in place of county, for example a price of 800000 and a town of None, and one time a town of Suffolk. `check_values` caught it every time with the problem that the reply has no county key, and I changed the word back after.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **TODO Youssef:** C4. Change `PRIORITY_SENTENCE` to a sentence of your own and predict the label before you run it, then write one that fits no label and describe how you would let the model say that nothing fits.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **C5.** I deleted the words and ran it three times. Two times the model added a difference of 5,920 dollars between the highest and the lowest tax, and `numbers_not_given` listed 5,920. One time it used only the numbers it was given and the list was empty.
     """)
     return
 
@@ -896,6 +936,30 @@ def _(mo):
     2. In a markdown cell, write the count, the cost of one request, and what that cost would be if 1,000 people used your product once a day for a month.
 
     **Going further.** Write a second version of `INSTRUCTIONS`, such as one that gives an example sentence and its JSON. Run the same sentences with each version and compare the count and the cost.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **TODO Youssef:** D1. Add a sentence of a kind the list does not have yet, with its kind and its answer written before you run it, and say whether the model's answer is what your product should want.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **D2.** The model got 5 of 6 sentences right, and the one it missed was the town of Franklin, which it put in Franklin County. The test used 625 input tokens and 96 output tokens, so one request cost at most about 0.0001 dollars. If 1,000 people used the product once a day for 30 days it would cost about 3.03 dollars.
+
+    | Step | Arithmetic | Dollars |
+    |---|---|---|
+    | Input tokens | 625 × 0.60 / 1,000,000 | 0.000375 |
+    | Output tokens | 96 × 2.40 / 1,000,000 | 0.000230 |
+    | Whole test | 0.000375 + 0.000230 | 0.000605 |
+    | One request | 0.000605 / 6 | 0.000101 |
+    | A month | 1,000 × 30 × 0.000101 | 3.03 |
     """)
     return
 
