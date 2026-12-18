@@ -486,6 +486,34 @@ def _(mo):
     return
 
 
+@app.cell
+def _(LogisticRegression, validation_accuracy):
+    validation_accuracy(LogisticRegression(), ["days_since_last"])
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **A1.** A logistic regression that reads `days_since_last` alone has a validation accuracy of 0.634.
+    """)
+    return
+
+
+@app.cell
+def _(LogisticRegression, validation_accuracy):
+    validation_accuracy(LogisticRegression(), ["log_orders"])
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **A2.** With `log_orders` alone the validation accuracy is 0.685, which is higher than the 0.634 from `days_since_last` alone. The number of orders tells the model more about whether a customer comes back than the days since the last order.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -670,6 +698,58 @@ def _(mo):
     return
 
 
+@app.cell
+def _(more_features, validation_accuracy):
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    validation_accuracy(HistGradientBoostingClassifier(random_state=0), more_features)
+    return (HistGradientBoostingClassifier,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **B1.** The validation accuracy of `HistGradientBoostingClassifier` on `more_features` is 0.659.
+    """)
+    return
+
+
+@app.cell
+def _(
+    HistGradientBoostingClassifier,
+    accuracy_score,
+    more_features,
+    training_features,
+):
+    boosting_model = HistGradientBoostingClassifier(random_state=0).fit(
+        training_features.select(more_features), training_features["bought_again"]
+    )
+    round(
+        accuracy_score(
+            training_features["bought_again"],
+            boosting_model.predict(training_features.select(more_features)),
+        ),
+        3,
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **B2.** Its accuracy on the training customers is 0.831 and its validation accuracy is 0.659. The gap of about 0.17 shows that it is overfitting, though less than the first random forest, which was right every time on its training customers.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **TODO Youssef:** B3. Name the model you would give the marketing team, and the validation accuracies that justify it.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -815,6 +895,22 @@ def _(mo):
     2. In a markdown cell, name the baseline you would compare it with, and explain how you would test it before showing a prediction to a user.
 
     **Going further.** Add the model to your product: go through sections 4 to 7 on your own table, and show each prediction with its result on the test rows.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **TODO Youssef:** C1. Name something your final project's product could predict, the rows it would learn from and the features it would use, or write down that no row in your data has its answer known in advance.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **TODO Youssef:** C2. Name the baseline you would compare it with, and explain how you would test it before showing a prediction to a user.
     """)
     return
 
