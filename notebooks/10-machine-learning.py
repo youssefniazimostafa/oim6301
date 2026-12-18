@@ -745,7 +745,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **TODO Youssef:** B3. Name the model you would give the marketing team, and the validation accuracies that justify it.
+    **B3.** I would give the marketing team the logistic regression on `log_orders`. It has the higher validation accuracy, 0.685 against 0.659 for gradient boosting. Gradient boosting scores 0.831 on the training customers, so it overfits.
     """)
     return
 
@@ -902,7 +902,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **TODO Youssef:** C1. Name something your final project's product could predict, the rows it would learn from and the features it would use, or write down that no row in your data has its answer known in advance.
+    **C1.** My final project (Club Portfolio Tracker) could predict whether an asset's closing price is higher one week later. Each row is one asset on one day from the prices table, where the answer is known because the later price is already in the data. The features would be the change in price over the last 5 and 20 days and the asset type.
     """)
     return
 
@@ -910,7 +910,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **TODO Youssef:** C2. Name the baseline you would compare it with, and explain how you would test it before showing a prediction to a user.
+    **C2.** The baseline is always predicting the answer that happens most often (for example "higher"). I would train on the earlier dates and test on the later dates, so the model never sees the future. I would only show a prediction to a user if it beats the baseline on those later dates.
     """)
     return
 
